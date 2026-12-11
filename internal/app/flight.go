@@ -127,6 +127,44 @@ func pilotIdentifier(pilot map[string]interface{}) string {
 	return ""
 }
 
+// startRefusal is a reason StartFlight declines to start: the aircraft or the
+// ACARS is not in a state a flight can begin from.
+//
+// These are answers, not faults. Auto-start decides on one reading and starts
+// on a later one, after the booking request, so an aircraft that began to
+// taxi or lifted off in between is refused; each refusal used to arrive as a
+// Sentry event (AIRSPACE-ACARS-P, -R) that nobody could act on. Expected
+// tells observability to record the refusal on the span and leave it there.
+type startRefusal string
+
+// The messages are shown to the pilot as they are; keep the wording.
+const (
+	errSimNotConnected     startRefusal = "simulator not connected"
+	errNotOnGround         startRefusal = "aircraft must be on the ground to start a flight"
+	errNotStationary       startRefusal = "aircraft must be stationary to start a flight"
+	errFlightAlreadyActive startRefusal = "flight already active"
+)
+
+// Error returns the refusal as the sentence shown to the pilot.
+func (r startRefusal) Error() string { return string(r) }
+
+// Expected marks the refusal as a normal outcome; observability.Span.Fail
+// looks for this method.
+func (startRefusal) Expected() bool { return true }
+
+// startRefusalFor says why a flight cannot start from the reading fd, or nil
+// when the aircraft is parked: on the ground and below 1 kt, the speed under
+// which a simulator's idle jitter stays.
+func startRefusalFor(fd *domain.FlightData) error {
+	if !fd.Sensors.OnGround {
+		return errNotOnGround
+	}
+	if fd.Attitude.GS >= 1.0 {
+		return errNotStationary
+	}
+	return nil
+}
+
 // StartFlight begins a new flight tracking session.
 func (a *App) StartFlight(callsign, departure, arrival, bookingID string) error {
 	_, span := observability.Start(context.Background(), "flight.start",
@@ -138,17 +176,10 @@ func (a *App) StartFlight(callsign, departure, arrival, bookingID string) error 
 
 	fd, err := a.GetFlightDataNow()
 	if err != nil {
-		err = fmt.Errorf("simulator not connected")
-		span.Fail(err)
-		return err
+		span.Fail(errSimNotConnected)
+		return errSimNotConnected
 	}
-	if !fd.Sensors.OnGround {
-		err = fmt.Errorf("aircraft must be on the ground to start a flight")
-		span.Fail(err)
-		return err
-	}
-	if fd.Attitude.GS >= 1.0 {
-		err = fmt.Errorf("aircraft must be stationary to start a flight")
+	if err := startRefusalFor(fd); err != nil {
 		span.Fail(err)
 		return err
 	}
@@ -157,9 +188,8 @@ func (a *App) StartFlight(callsign, departure, arrival, bookingID string) error 
 	defer a.flightMu.Unlock()
 
 	if a.state == "active" {
-		err = fmt.Errorf("flight already active")
-		span.Fail(err)
-		return err
+		span.Fail(errFlightAlreadyActive)
+		return errFlightAlreadyActive
 	}
 
 	payload := map[string]interface{}{

@@ -211,3 +211,31 @@ func TestFailReportsAnUntrustedCertificateOnlyOncePerRun(t *testing.T) {
 		t.Fatalf("captured %d events after a real fault, want 2", len(got))
 	}
 }
+
+// refusal stands in for an error that declares itself a normal outcome, as
+// the app's start-flight refusals do.
+type refusal string
+
+func (r refusal) Error() string { return string(r) }
+func (refusal) Expected() bool  { return true }
+
+// A pilot whose aircraft is rolling when auto-start fires is refused, and the
+// refusal is the answer, not a defect (AIRSPACE-ACARS-P, -R). An error that
+// says so of itself must not become an event, however it was wrapped.
+func TestFailDoesNotReportAnErrorThatDeclaresItselfExpected(t *testing.T) {
+	transport := withSentry(t)
+
+	span := &Span{}
+	span.Fail(refusal("aircraft must be stationary to start a flight"))
+	span.Fail(fmt.Errorf("auto-start: %w", refusal("aircraft must be on the ground to start a flight")))
+
+	if got := transport.captured(); len(got) != 0 {
+		t.Fatalf("captured %d events for a pilot-caused refusal, want 0", len(got))
+	}
+
+	// The same sentence from an error that makes no such claim is still a fault.
+	span.Fail(errors.New("aircraft must be stationary to start a flight"))
+	if got := transport.captured(); len(got) != 1 {
+		t.Fatalf("captured %d events, want 1 — only a declared refusal may be absorbed", len(got))
+	}
+}

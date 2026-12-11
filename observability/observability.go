@@ -14,6 +14,7 @@ package observability
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -211,7 +212,7 @@ func (s *Span) Fail(err error) {
 	if err == nil {
 		return
 	}
-	if Transient(err) {
+	if Transient(err) || declaredExpected(err) {
 		s.Expected(err)
 		return
 	}
@@ -224,6 +225,18 @@ func (s *Span) Fail(err error) {
 		return
 	}
 	Capture(err)
+}
+
+// declaredExpected reports whether err says of itself that it is a normal
+// outcome rather than a fault, by carrying an Expected() bool method.
+//
+// It is the counterpart of the Temporary() method Transient looks for: the
+// code that builds the error knows it is a refusal the pilot caused (starting
+// a flight while taxiing), and saying so on the error keeps every caller
+// writing plain span.Fail(err) instead of choosing a reporting path each time.
+func declaredExpected(err error) bool {
+	var expected interface{ Expected() bool }
+	return errors.As(err, &expected) && expected.Expected()
 }
 
 // Expected marks the operation as failed without reporting it.
