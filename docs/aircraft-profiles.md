@@ -333,6 +333,7 @@ and hand-written:
 | `fslabs-a321` | FSLabs A321 | MSFS | 110 | 1 |
 | `fslabs-a321neo` | FSLabs A321neo | MSFS | 120 | 1 |
 | `fslabs-a32x` | FSLabs A319/A320/A321 | MSFS | 100 | 9 |
+| `fss-e-jets` | FlightSim Studio E170/E175/E190/E195 | MSFS | 100 | 1 |
 | `ifly-737max` | iFly 737 MAX | MSFS | 100 | 3 |
 | `inibuilds-a300` | iniBuilds A300 | MSFS | 100 | 1 |
 | `inibuilds-a310` | iniBuilds A310 | MSFS | 100 | 2 |

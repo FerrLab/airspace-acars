@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -51,18 +51,11 @@ export function AcarsTab({ localMode = false, volume, onVolumeChange }: AcarsTab
     return () => clearTimeout(id);
   }, [finishCooldown]);
 
-  // Kept in a ref so the auto-start event handler always reads the current
-  // volume without re-subscribing to the Wails event on every slider drag.
-  const volumeRef = useRef(volume);
-  useEffect(() => {
-    volumeRef.current = volume;
-  }, [volume]);
-
   const notify = useCallback((message: string) => {
     setAutoNotification(message);
     setTimeout(() => setAutoNotification(null), 5000);
   }, []);
-  useAutoFlightNotices(notify, volumeRef);
+  useAutoFlightNotices(notify);
 
   useEffect(() => {
     FlightDataService.ConnectedAdapter().then(setConnectedAdapter).catch(() => {});

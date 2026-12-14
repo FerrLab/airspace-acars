@@ -4,10 +4,15 @@ import { useAuth } from "@/context/auth-context";
 import { LoginScreen } from "@/components/login-screen";
 import { AppShell } from "@/components/app-shell";
 import { SplashScreen } from "@/components/splash-screen";
+import { unlockBackgroundAudio } from "@/lib/audio-manager";
 
 function App() {
   const { isAuthenticated, tokenSynced } = useAuth();
   const [updateCheckDone, setUpdateCheckDone] = useState(false);
+
+  // Here rather than in the shell: the pilot may minimise the window while the
+  // splash or sign-in screen is still up.
+  useEffect(unlockBackgroundAudio, []);
 
   useEffect(() => {
     const cancel = Events.On("update-check-done", () => {

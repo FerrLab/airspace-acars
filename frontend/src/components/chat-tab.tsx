@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Send, Plane, ChevronDown } from "lucide-react";
-import { ChatService, SettingsService } from "../../bindings/airspace-acars";
-import { generateNotificationSound, getMasterVolume, type ChatSoundType } from "@/lib/notification-sounds";
-import { applyAudioSink, subscribeAudioDeviceChange } from "@/lib/audio-manager";
+import { ChatService } from "../../bindings/airspace-acars";
+import { CHAT_USER_ID_KEY } from "@/hooks/use-unread-chat";
 
 interface Message {
   id: number;
@@ -60,73 +59,9 @@ function getDateKey(iso: string): string {
   }
 }
 
-function usePingSound(soundType: ChatSoundType) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const urlRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
-    }
-
-    const blob = generateNotificationSound(soundType);
-    if (!blob) {
-      audioRef.current = null;
-      return;
-    }
-
-    const url = URL.createObjectURL(blob);
-    urlRef.current = url;
-    const audio = new Audio(url);
-    audio.volume = getMasterVolume();
-    applyAudioSink(audio);
-    audioRef.current = audio;
-
-    return () => {
-      if (urlRef.current) {
-        URL.revokeObjectURL(urlRef.current);
-        urlRef.current = null;
-      }
-    };
-  }, [soundType]);
-
-  useEffect(() => {
-    const handleVolume = (e: Event) => {
-      const detail = (e as CustomEvent)?.detail;
-      if (audioRef.current && typeof detail?.volume === "number") {
-        audioRef.current.volume = Math.max(0, Math.min(100, detail.volume)) / 100;
-      }
-    };
-    window.addEventListener("acars-volume-changed", handleVolume);
-    return () => window.removeEventListener("acars-volume-changed", handleVolume);
-  }, []);
-
-  useEffect(() => {
-    return subscribeAudioDeviceChange((newDeviceId) => {
-      if (audioRef.current) {
-        applyAudioSink(audioRef.current, newDeviceId);
-      }
-    });
-  }, []);
-
-  return useCallback(() => {
-    if (audioRef.current) {
-      const vol = getMasterVolume();
-      audioRef.current.volume = vol;
-      if (vol <= 0) return;
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-    }
-  }, []);
-}
-
 interface ChatTabProps {
   localMode?: boolean;
 }
-
-// Persists across remounts so tab-switching doesn't replay the notification
-const seenMessageIds = new Set<number>();
 
 export function ChatTab({ localMode = false }: ChatTabProps) {
   const { t } = useTranslation();
@@ -134,28 +69,18 @@ export function ChatTab({ localMode = false }: ChatTabProps) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [myUserId, setMyUserId] = useState<number | null>(() => {
-    const stored = localStorage.getItem("acars_chat_user_id");
+    const stored = localStorage.getItem(CHAT_USER_ID_KEY);
     return stored ? parseInt(stored, 10) : null;
   });
   const [lastPage, setLastPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
-  const [chatSound, setChatSound] = useState<ChatSoundType>("default");
-
-  useEffect(() => {
-    SettingsService.GetSettings()
-      .then((s) => {
-        if (s.chatSound) setChatSound(s.chatSound as ChatSoundType);
-      })
-      .catch(() => {});
-  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const prevScrollHeightRef = useRef(0);
   const initialLoadDone = useRef(false);
-  const playPing = usePingSound(chatSound);
 
   const scrollToBottom = useCallback((smooth = true) => {
     messagesEndRef.current?.scrollIntoView({
@@ -166,7 +91,7 @@ export function ChatTab({ localMode = false }: ChatTabProps) {
   // Persist myUserId to localStorage
   useEffect(() => {
     if (myUserId !== null) {
-      localStorage.setItem("acars_chat_user_id", String(myUserId));
+      localStorage.setItem(CHAT_USER_ID_KEY, String(myUserId));
     }
   }, [myUserId]);
 
@@ -187,17 +112,6 @@ export function ChatTab({ localMode = false }: ChatTabProps) {
           const existingIds = new Set(prev.map((m) => m.id));
           const newMsgs = incoming.filter((m) => !existingIds.has(m.id));
           if (newMsgs.length === 0) return prev;
-
-          // Only ping for messages we've truly never seen (survives remounts)
-          const unseenFromOthers = newMsgs.filter(
-            (m) => !seenMessageIds.has(m.id) && (myUserId === null || m.senderId !== myUserId)
-          );
-          if (unseenFromOthers.length > 0) {
-            playPing();
-          }
-
-          // Mark all incoming as seen
-          for (const m of incoming) seenMessageIds.add(m.id);
 
           return [...prev, ...newMsgs];
         });
@@ -225,7 +139,7 @@ export function ChatTab({ localMode = false }: ChatTabProps) {
       active = false;
       clearInterval(interval);
     };
-  }, [localMode, myUserId, scrollToBottom, playPing]);
+  }, [localMode, myUserId, scrollToBottom]);
 
   // Auto-scroll when new messages appear
   useEffect(() => {

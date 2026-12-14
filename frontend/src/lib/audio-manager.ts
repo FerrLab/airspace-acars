@@ -321,6 +321,33 @@ export function subscribeAudioDeviceChange(callback: (deviceId: string) => void)
 }
 
 /**
+ * Lets the app's sounds play while its window is minimised.
+ *
+ * Chromium (WebView2 on Windows) does not load media in a hidden page that has
+ * never played any: play() neither resolves nor rejects, it waits until the
+ * page is shown. A pilot who started the ACARS and minimised it for the
+ * simulator got no cabin announcement, chime or chat ping, and then all of
+ * them at once on restoring the window. One clip played while the page is
+ * visible lifts that for as long as the page lives, and a muted one counts.
+ *
+ * Call it at launch, when the window is on screen. If the window is already
+ * minimised by then, this clip waits like any other, until it is first shown.
+ */
+export function unlockBackgroundAudio(): void {
+  const blob = generateNotificationSound("default");
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  audio.muted = true;
+  const release = () => URL.revokeObjectURL(url);
+  audio.addEventListener("ended", release, { once: true });
+  audio.addEventListener("error", release, { once: true });
+  audio.play().catch((e) => {
+    console.warn("[audio-manager] Sounds may stay silent while the window is minimised:", e);
+  });
+}
+
+/**
  * Plays a test sound on the chosen or currently configured audio output device.
  */
 export async function playDeviceTestSound(
