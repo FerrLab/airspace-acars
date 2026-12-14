@@ -82,6 +82,14 @@ if err := connector.Connect(); err != nil {
 Keys and values are slog-shaped pairs throughout, so `Start`, `Set`, `Count`,
 `Capture` and `Note` all read the same way as the `slog` calls beside them.
 
+`span.Fail` decides for itself what is worth an event. A network failure
+(`observability.Transient`) and an error that carries an `Expected() bool`
+method returning true are recorded on the span and left as a breadcrumb, not
+reported. Give that method to an error the pilot causes by asking at the wrong
+moment — `startRefusal` in `internal/app/flight.go` covers starting a flight
+while airborne, rolling, without a simulator or with a flight already open —
+and keep writing plain `span.Fail(err)`.
+
 Every one of these is a no-op when no DSN is configured, so nothing needs a nil
 check and a build without reporting behaves exactly as it did before.
 
