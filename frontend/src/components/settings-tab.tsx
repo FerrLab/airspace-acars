@@ -13,7 +13,7 @@ import { SettingsService, UpdateService, DiscordService } from "../../bindings/a
 import { useDevMode } from "@/hooks/use-dev-mode";
 import {
   CHAT_SOUNDS,
-  playNotificationPreview,
+  playNotificationSound,
   getStoredVolumePercent,
   type ChatSoundType,
 } from "@/lib/notification-sounds";
@@ -145,7 +145,7 @@ export function SettingsTab({ localMode = false, onLocalModeChange }: SettingsTa
       const settings = await SettingsService.GetSettings();
       await SettingsService.UpdateSettings({ ...settings, chatSound: sound });
     } catch { /* ignore */ }
-    playNotificationPreview(sound);
+    playNotificationSound(sound);
   };
 
   const handleAudioDeviceChange = async (value: string) => {
@@ -459,7 +459,7 @@ export function SettingsTab({ localMode = false, onLocalModeChange }: SettingsTa
                 variant="outline"
                 size="icon"
                 className="h-9 w-9"
-                onClick={() => playNotificationPreview(chatSound)}
+                onClick={() => playNotificationSound(chatSound)}
                 disabled={chatSound === "none"}
                 title={t("settings.audioTest", "Testar")}
               >

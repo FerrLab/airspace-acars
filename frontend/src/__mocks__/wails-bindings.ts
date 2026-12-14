@@ -184,7 +184,7 @@ export function mockFlightDataService() {
     ConnectSim: (_simType: string) => Promise.resolve(""),
     DisconnectSim: () => {},
     IsConnected: () => false,
-    ConnectedAdapter: () => "",
+    ConnectedAdapter: () => Promise.resolve(""),
     GetFlightDataNow: () => Promise.resolve(null),
     StartRecording: () => Promise.resolve(),
     StopRecording: () => {},

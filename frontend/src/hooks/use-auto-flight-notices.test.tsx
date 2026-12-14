@@ -1,10 +1,8 @@
-import { useRef } from "react";
 import { render, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { Events } from "@wailsio/runtime";
-import * as sounds from "@/lib/notification-sounds";
 import { useAutoFlightNotices } from "./use-auto-flight-notices";
 import en from "@/locales/en.json";
 
@@ -22,8 +20,7 @@ let unsubscribed: string[];
 const notify = vi.fn();
 
 function Harness() {
-  const volumeRef = useRef(40);
-  useAutoFlightNotices(notify, volumeRef);
+  useAutoFlightNotices(notify);
   return null;
 }
 
@@ -42,7 +39,6 @@ beforeEach(() => {
     handlers[name] = cb;
     return () => unsubscribed.push(name);
   }) as any);
-  vi.spyOn(sounds, "playAutoStartDing").mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -51,12 +47,11 @@ afterEach(() => {
   notify.mockReset();
 });
 
-it("announces an automatic start with the chime", () => {
+it("announces an automatic start", () => {
   mount();
   handlers["auto-flight-start"]({ data: "AZU4512" });
 
   expect(notify).toHaveBeenCalledWith("Flight auto-started: AZU4512");
-  expect(sounds.playAutoStartDing).toHaveBeenCalledWith(40);
 });
 
 it("announces an automatic finish at the arrival airport", () => {

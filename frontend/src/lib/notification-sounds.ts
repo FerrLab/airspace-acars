@@ -114,7 +114,7 @@ export function getMasterVolume(): number {
   return getStoredVolumePercent() / 100;
 }
 
-export function playNotificationPreview(type: ChatSoundType, volumePercent?: number) {
+export function playNotificationSound(type: ChatSoundType, volumePercent?: number) {
   const blob = generateNotificationSound(type);
   if (!blob) return;
   const vol = volumePercent !== undefined ? volumePercent / 100 : getMasterVolume();
