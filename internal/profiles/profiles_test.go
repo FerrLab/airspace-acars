@@ -552,6 +552,12 @@ func TestShippedProfilesSelectTheRightAircraft(t *testing.T) {
 		{title: "Just Flight BAe 146-300 Flybe", simulator: SimSimConnect, want: []string{"justflight-bae146"}},
 		{title: "ATR 72-600 Aer Lingus Regional", simulator: SimSimConnect, want: []string{"msfs-atr72"}},
 		{title: "Boeing 737-800X Zibo mod", acType: "B738", simulator: SimXPlane, want: []string{"zibo-b738", "xplane-com-833"}, reject: []string{"pmdg-737", "rotate-md11"}},
+		{title: "FSS Embraer E195 Azul", acType: "E195", simulator: SimSimConnect, want: []string{"fss-e-jets"}},
+		{title: "FSS Embraer E175 American LW", simulator: SimSimConnect, want: []string{"fss-e-jets"}},
+		{title: "FSS E190 Air France HOP", simulator: SimSimConnect, want: []string{"fss-e-jets"}},
+		{title: "Azul PR-AXH", acType: "E195", simulator: SimSimConnect, want: []string{"fss-e-jets"}},
+		{title: "FSS Boeing 727-200F", acType: "B722", simulator: SimSimConnect, reject: []string{"fss-e-jets"}},
+		{title: "X-Crafts E195", acType: "E195", simulator: SimXPlane, reject: []string{"fss-e-jets"}},
 	}
 
 	supported := map[string][]SourceKind{
@@ -1188,6 +1194,43 @@ func TestSeatbeltSignFollowsTheAircraftSwitch(t *testing.T) {
 		fd := &domain.FlightData{Position: domain.PositionData{Altitude: 35000}}
 		simOnly.Apply(fd, map[string]float64{b.Sources[0].Key: 1})
 		assert.True(t, fd.Cabin.SeatbeltSign, "the stock on/off variable must read as ON, never as AUTO")
+	})
+
+	// The FSS E-Jets never move CABIN SEATBELTS ALERT SWITCH either. Their FSTN
+	// BELTS toggle has no AUTO, so 1 is ON at any altitude: bound to the
+	// three-position point it would read as AUTO and go out above 10,000 ft.
+	t.Run("FSS E-Jets read the FSTN BELTS toggle and fall back to the stock variable", func(t *testing.T) {
+		ctx := Context{AircraftName: "FSS Embraer E195 Azul", AircraftType: "E195", Simulator: SimSimConnect, EngineCount: 2}
+		plan := reg.Resolve(ctx, lvars)
+		b := find(plan, "cabin.seatbelts")
+		require.Len(t, b.Sources, 1)
+		assert.Equal(t, "FSS_EXX_OVHD_PSGR_FSTN_BELT_SWITCH", b.Sources[0].Name)
+		key := b.Sources[0].Key
+		for _, tc := range []struct {
+			name     string
+			raw, alt float64
+			want     bool
+		}{
+			{"OFF", 0, 2000, false},
+			{"ON below 10,000 ft", 1, 2000, true},
+			{"ON at cruise", 1, 35000, true},
+		} {
+			fd := &domain.FlightData{Position: domain.PositionData{Altitude: tc.alt}}
+			plan.Apply(fd, map[string]float64{key: tc.raw})
+			assert.Equal(t, tc.want, fd.Cabin.SeatbeltSign, "%s: toggle %v at %v ft", tc.name, tc.raw, tc.alt)
+			assert.True(t, fd.Cabin.SeatbeltKnown, "%s: the sign was read, so it is known", tc.name)
+		}
+
+		// Another developer's E-Jet matches on its ICAO type but never reports
+		// the variable, so the stock reading has to survive.
+		fd := &domain.FlightData{Cabin: domain.CabinData{SeatbeltSign: true, SeatbeltKnown: true}}
+		plan.Apply(fd, map[string]float64{})
+		assert.True(t, fd.Cabin.SeatbeltSign, "a toggle that has not reported must not turn the sign off")
+
+		simOnly := reg.Resolve(ctx, []SourceKind{SourceSimVar})
+		b = find(simOnly, "cabin.seatbelts")
+		require.Len(t, b.Sources, 1)
+		assert.Equal(t, "CABIN SEATBELTS ALERT SWITCH", b.Sources[0].Name)
 	})
 
 	t.Run("Zibo reads its own switch with AUTO", func(t *testing.T) {
