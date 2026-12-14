@@ -1,0 +1,59 @@
+{
+  "id": "fss-e-jets",
+  "name": "FlightSim Studio E-Jets",
+  "description": "FlightSim Studio E170/E175/E190/E195 on MSFS. Reads the seatbelt sign from the overhead FSTN BELTS toggle.",
+  "notes": "The FSS E-Jets do not move CABIN SEATBELTS ALERT SWITCH, so the sign read off with the toggle at ON. It is read from FSS_EXX_OVHD_PSGR_FSTN_BELT_SWITCH, 0 OFF, 1 ON. The toggle has no AUTO position, so it feeds cabin.seatbelts and not the three-position cabin.seatbeltSwitch, where 1 would mean AUTO and go out above 10,000 ft. HubHop lists only the presets that write the variable; the YourControls shared-cockpit definition for the aircraft synchronises it and other open source tools read it back with the same values. Not yet confirmed by this project against a running aircraft. Reported titles look like \"FSS Embraer E190 Air France HOP\" and \"FSS Embraer E175 American LW\"; the ICAO type is accepted as well because a livery title may leave the developer out. That also matches other developers' E-Jets, which is harmless: a local variable the aircraft does not have never reads non-zero, so the adapter withholds it and the stock reading stands. The stock variable stays behind it for simulator builds that cannot read local variables.",
+  "priority": 100,
+  "match": {
+    "all": [
+      {
+        "field": "simulator",
+        "op": "equals",
+        "value": "simconnect"
+      },
+      {
+        "any": [
+          {
+            "field": "aircraftName",
+            "op": "matches",
+            "value": "fss.*(embraer|e\\s*-?1[79][05])"
+          },
+          {
+            "field": "aircraftType",
+            "op": "matches",
+            "value": "e1[79][05]|e75[ls]"
+          }
+        ]
+      }
+    ]
+  },
+  "mash": {
+    "cabin.seatbelts": [
+      {
+        "sim": "simconnect",
+        "source": {
+          "kind": "lvar",
+          "name": "FSS_EXX_OVHD_PSGR_FSTN_BELT_SWITCH"
+        },
+        "transform": [
+          {
+            "op": "bool"
+          }
+        ]
+      },
+      {
+        "sim": "simconnect",
+        "source": {
+          "kind": "simvar",
+          "name": "CABIN SEATBELTS ALERT SWITCH",
+          "unit": "Bool"
+        },
+        "transform": [
+          {
+            "op": "bool"
+          }
+        ]
+      }
+    ]
+  }
+}
