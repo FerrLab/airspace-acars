@@ -12,6 +12,7 @@ import { SettingsTab } from "@/components/settings-tab";
 import { useUnreadChat } from "@/hooks/use-unread-chat";
 import { useSoundPlayer } from "@/hooks/use-sound-player";
 import { useAttendantPlayer } from "@/hooks/use-attendant-player";
+import { useAutoStartChime } from "@/hooks/use-auto-start-chime";
 import { AttendantTab } from "@/components/attendant-tab";
 import { legacyPollActive, type AttendantMode } from "@/lib/attendant";
 import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -40,6 +41,7 @@ export function AppShell() {
   const flying = flightState === "active" && !localMode;
   useAttendantPlayer(volume, flying && attendant.mode === "client" && attendant.enabled);
   useSoundPlayer(volume, flying && legacyPollActive(attendant));
+  useAutoStartChime(volume);
 
   useEffect(() => {
     if (localMode) return;
