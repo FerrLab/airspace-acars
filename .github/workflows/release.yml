@@ -185,11 +185,6 @@ jobs:
             bin/*.rpm
 
   build-macos:
-    # Temporarily skipped for every release, beta and production: Apple
-    # notarization refuses each submission with "A required agreement is
-    # missing or has expired" (403) until the developer account's agreement
-    # is renewed. Remove this `if` once notarization works again.
-    if: false
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
