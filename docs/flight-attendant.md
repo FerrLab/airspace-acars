@@ -88,6 +88,11 @@ until there are none, plays each clip's segments in order (one combined file,
 or the line's `segments` when the server could not combine them), and reports
 `ClipFinished` or `ClipFailed`. `attendant-interrupt` cuts a clip short.
 
+- Clips play with the window minimised. WebView2 does not load media in a
+  hidden page that has never played any, and `play()` then neither resolves nor
+  rejects, so the queue would wait until the window is restored.
+  `unlockBackgroundAudio` (`lib/audio-manager.ts`) plays a muted clip at launch
+  to lift that. A window minimised before its page first shows still waits.
 - Clips are 1.5 s apart (`CLIP_GAP_MS` in `lib/clip-player.ts`): the player
   waits that long after a clip ends, however it ended, before it takes the
   next, so a phase's lines and phases that fire together do not run into each
