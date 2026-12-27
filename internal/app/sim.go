@@ -393,6 +393,7 @@ func (a *App) dataStreamLoop(stop <-chan struct{}) {
 			}
 
 			a.attendant.Observe(data)
+			a.status.Observe(data)
 
 			// Auto-flight detection
 			a.checkAutoFlight(data)

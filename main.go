@@ -54,6 +54,8 @@ func init() {
 	application.RegisterEvent[bool]("attendant-clip-ready")
 	application.RegisterEvent[string]("attendant-interrupt")
 	application.RegisterEvent[*domain.AttendantSnapshot]("attendant-state")
+	// The tracking panel's phase and events (use-flight-status.ts).
+	application.RegisterEvent[*domain.FlightStatus]("flight-status")
 }
 
 func main() {

@@ -17,7 +17,7 @@ const props: ComponentProps<typeof AcarsDashboard> = {
   booking: { callsign: "AZU123", departure_airport: { icao: "SBGR" }, arrival_airport: { icao: "SBRJ" } },
   activeFlightInfo: { callsign: "AZU123", departure: "SBGR", arrival: "SBRJ" },
   routeCoords: { departure: { lat: -23.435556, lon: -46.473056 }, arrival: { lat: -22.910278, lon: -43.163056 } },
-  flightData: null, onGround: true, groundSpeed: 0, starting: false, ending: false,
+  flightData: null, flightStatus: { phase: "", events: [] }, onGround: true, groundSpeed: 0, starting: false, ending: false,
   finishCooldown: 0, finishPending: null, volume: 40, refreshing: false, bookingError: false, error: null,
   onDismissError: vi.fn(), onConnect: vi.fn(), onDisconnect: vi.fn(), onRefresh: vi.fn(), onStart: vi.fn(),
   onStop: vi.fn(), onFinish: vi.fn(), onCancelFinish: vi.fn(), onVolumeChange: vi.fn(),
@@ -93,7 +93,7 @@ it("keeps airline flight actions unavailable in local mode", () => {
 });
 
 it("has translations and matching placeholders for all dashboard and clock labels", () => {
-  const keys = Object.keys(en).filter((key) => key.startsWith("acars.dashboard.") || key.startsWith("clock."));
+  const keys = Object.keys(en).filter((key) => key.startsWith("acars.dashboard.") || key.startsWith("acars.status.") || key.startsWith("clock."));
   for (const locale of [pt, es, fr]) for (const key of keys) {
     const value = locale[key as keyof typeof locale];
     expect(value, key).toBeTruthy();

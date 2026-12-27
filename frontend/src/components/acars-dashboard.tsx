@@ -1,7 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Activity,
   AlertTriangle,
   Check,
   CheckCircle2,
@@ -24,6 +23,8 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import type { FlightData } from "@/hooks/use-flight-data";
 import { FlightProgressBar } from "@/components/flight-progress-bar";
+import { FlightStatusPanel } from "@/components/flight-status-panel";
+import type { FlightStatus } from "@/lib/flight-status";
 import type { FlightRouteCoords } from "@/hooks/use-flight-route";
 
 interface Props {
@@ -36,6 +37,7 @@ interface Props {
   // Where the departure and arrival are, from the backend; null when unknown.
   routeCoords: FlightRouteCoords;
   flightData: FlightData | null;
+  flightStatus: FlightStatus;
   onGround: boolean;
   groundSpeed: number;
   starting: boolean;
@@ -284,18 +286,7 @@ export function AcarsDashboard(p: Props) {
           {p.localMode ? (
             <p className="text-sm leading-relaxed text-muted-foreground">{t("acars.dashboard.localHint")}</p>
           ) : active ? (
-            <div className="space-y-4">
-              <div
-                className={cn(
-                  "inline-flex rounded-xl p-3 border",
-                  connected ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                )}
-              >
-                <Activity className="h-5 w-5" />
-              </div>
-              <p className="text-sm font-semibold text-foreground">{t(finishing ? "acars.finishing" : connected ? "acars.dashboard.trackingActive" : "acars.dashboard.connectionLost")}</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">{t(finishing ? "acars.dashboard.finishHint" : connected ? "acars.dashboard.trackingHint" : "acars.dashboard.reconnectHint")}</p>
-            </div>
+            <FlightStatusPanel connected={connected} finishing={finishing} status={p.flightStatus} flightData={data} />
           ) : (
             <ul className="space-y-3">
               {checklist.map(({ label, done }) => (

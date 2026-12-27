@@ -13,6 +13,7 @@ import { Events } from "@wailsio/runtime";
 import { translateError } from "@/lib/translate-error";
 import { useAutoFlightNotices } from "@/hooks/use-auto-flight-notices";
 import { useFlightRoute } from "@/hooks/use-flight-route";
+import { useFlightStatus } from "@/hooks/use-flight-status";
 
 interface AcarsTabProps {
   localMode?: boolean;
@@ -289,6 +290,7 @@ export function AcarsTab({ localMode = false, volume, onVolumeChange }: AcarsTab
     ? [booking.id, booking.departure_airport?.icao, booking.alternate_airport?.icao ?? booking.arrival_airport?.icao].join(":")
     : null;
   const routeCoords = useFlightRoute(flightState, bookingKey);
+  const flightStatus = useFlightStatus(flightState);
 
   const refreshBooking = async () => {
     setRefreshingBooking(true);
@@ -303,7 +305,7 @@ export function AcarsTab({ localMode = false, volume, onVolumeChange }: AcarsTab
         localMode={localMode} connectedAdapter={connectedAdapter} connecting={connecting}
         flightState={flightState} booking={booking} activeFlightInfo={activeFlightInfo}
         routeCoords={routeCoords}
-        flightData={flightData} onGround={onGround} groundSpeed={groundSpeed}
+        flightData={flightData} flightStatus={flightStatus} onGround={onGround} groundSpeed={groundSpeed}
         starting={startingFlight} ending={endingFlight} finishCooldown={finishCooldown}
         finishPending={finishPending} volume={volume} refreshing={refreshingBooking}
         bookingError={bookingError} error={actionError} onDismissError={() => setActionError(null)}
