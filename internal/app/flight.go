@@ -198,6 +198,7 @@ func (a *App) StartFlight(callsign, departure, arrival, bookingID string) error 
 		a.bookingWatch = a.startBookingWatcher(bookingID, departure, arrival)
 	}
 	a.attendant.Start(bookingID, a.startTime)
+	a.status.Start(a.startTime)
 
 	slog.Info("flight started", "callsign", callsign, "dep", departure, "arr", arrival)
 	a.UI.EmitEvent("flight-state", "active")
@@ -428,6 +429,7 @@ func (a *App) endFlight() {
 	a.bookingWatch.Stop()
 	a.bookingWatch = nil
 	a.attendant.Stop()
+	a.status.Stop()
 	a.state = "idle"
 	a.callsign = ""
 	a.departure = ""
@@ -733,6 +735,7 @@ func (a *App) positionLoop(stopCh chan struct{}) {
 			// The flight attendant takes the touchdown's rate and load from
 			// these samples too; the data stream's once a second misses it.
 			a.attendant.Observe(fd)
+			a.status.Observe(fd)
 			// The data stream owns the locator, and a reconnect replaces it,
 			// so it is asked for per sample. Observe never blocks.
 			highResQueue = append(highResQueue, a.buildPositionReport(fd, a.currentLocator().Observe(fd)))

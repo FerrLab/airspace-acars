@@ -42,6 +42,9 @@ func (s *FlightService) GetFlightState() string { return s.app.GetFlightState() 
 func (s *FlightService) GetActiveFlightInfo() map[string]string {
 	return s.app.GetActiveFlightInfo()
 }
+
+// GetFlightStatus is the tracking panel's phase and recent events.
+func (s *FlightService) GetFlightStatus() domain.FlightStatus { return s.app.GetFlightStatus() }
 func (s *FlightService) GetFlightRoute() (*domain.FlightRoute, error) {
 	return s.app.GetFlightRoute()
 }

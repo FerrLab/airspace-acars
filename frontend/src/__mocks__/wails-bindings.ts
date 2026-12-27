@@ -138,6 +138,11 @@ export function mockFlightService() {
         departure: { icao: string; latitude: number; longitude: number };
         arrival: { icao: string; latitude: number; longitude: number };
       } | null),
+    GetFlightStatus: () =>
+      Promise.resolve({
+        phase: "",
+        events: [] as Array<{ id: number; at: string; kind: string; value: number; engine: number }>,
+      }),
     GetBooking: () =>
       Promise.resolve({
         id: "bk_test_1",

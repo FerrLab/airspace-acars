@@ -157,6 +157,9 @@ type App struct {
 	// attendant plays the cabin announcements. It locks itself.
 	attendant *attendant
 
+	// status is the tracking panel's phase and events. It locks itself.
+	status *flightStatus
+
 	// Discord loop control
 	discordNudge chan struct{}
 
@@ -187,17 +190,20 @@ func NewApp(
 		discordNudge:         make(chan struct{}, 1),
 	}
 
+	// GSX is wired after NewApp returns, so it is looked up on each call.
+	gsx := func() domain.GSXState {
+		if a.GSX == nil {
+			return domain.GSXState{}
+		}
+		return a.GSX.State()
+	}
 	a.attendant = newAttendant(attendantDeps{
 		api:      airspace,
 		download: a.downloadAndCacheAudio,
 		emit:     ui.EmitEvent,
-		gsx: func() domain.GSXState {
-			if a.GSX == nil {
-				return domain.GSXState{}
-			}
-			return a.GSX.State()
-		},
+		gsx:      gsx,
 	})
+	a.status = newFlightStatus(ui.EmitEvent, gsx)
 
 	// A token the server has revoked or let expire fails the same way on
 	// every subsequent poll, and the frontend has no way to tell that apart
